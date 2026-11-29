@@ -1,0 +1,58 @@
+// Architecture cible de l'infrastructure Asteria (Docker Compose sur un VPS OVHcloud)
+// Palette commune : bleu = acteurs, orange = exposition, vert = applicatif, jaune = données,
+// violet = CI/CD, gris = services externes, rouge = sécurité
+digraph architecture {
+  graph [fontname="Arial", fontsize=15, rankdir=TB, newrank=true, compound=true, splines=spline,
+         nodesep=0.3, ranksep=0.42, pad=0.15, bgcolor="white"];
+  node  [fontname="Arial", fontsize=15, shape=box, style="rounded,filled", penwidth=2, margin="0.18,0.08"];
+  edge  [fontname="Arial", fontsize=13, color="#546e7a", fontcolor="#37474f", penwidth=1.6, arrowsize=0.8];
+
+  // Acteurs
+  user  [label="Utilisateurs",   fillcolor="#e3f2fd", color="#1565c0", fontcolor="#0d2c54", shape=box, style="rounded,filled"];
+  dev   [label="Développeurs",   fillcolor="#e3f2fd", color="#1565c0", fontcolor="#0d2c54"];
+  admin [label="Administrateur", fillcolor="#e3f2fd", color="#1565c0", fontcolor="#0d2c54"];
+
+  // Services externes
+  dns     [label=<<b>DNS OVHcloud</b><br/><font point-size="13">‹domaine›, DNSSEC</font>>, fillcolor="#eceff1", color="#546e7a", fontcolor="#263238"];
+  monitor [label=<<b>UptimeRobot</b><br/><font point-size="13">sonde / 5 min</font>>, fillcolor="#eceff1", color="#546e7a", fontcolor="#263238"];
+
+  actions [label=<<b>GitHub Actions</b><br/><font point-size="13">build, tests</font>>, fillcolor="#f3e5f5", color="#7b1fa2", fontcolor="#3e0c52"];
+  ghcr    [label=<<b>GHCR</b><br/><font point-size="13">images Docker</font>>, shape=cylinder, style=filled, fillcolor="#f3e5f5", color="#7b1fa2", fontcolor="#3e0c52"];
+
+  subgraph cluster_vps {
+    label=<<b>VPS OVHcloud : Debian 13</b>>; labelloc=b; labeljust=r; margin=12; style="rounded,filled"; fillcolor="#f4faf4"; color="#2e7d32"; penwidth=2; fontcolor="#123d16";
+    sshd [label=<<b>sshd</b><br/><font point-size="13">clé seule, fail2ban</font>>, fillcolor="#ffebee", color="#c62828", fontcolor="#5c0b0b"];
+    subgraph cluster_compose {
+      label=<<b>Docker Compose</b>>; labelloc=b; labeljust=r; margin=14; style="rounded,dashed"; color="#455a64"; penwidth=1.5; fontcolor="#263238"; fillcolor="white";
+      caddy  [label=<<b>Caddy</b><br/><font point-size="13">reverse proxy, HTTPS</font>>, fillcolor="#fff3e0", color="#ef6c00", fontcolor="#5d2c00"];
+      front  [label=<<b>asteria-front</b><br/><font point-size="13">nginx, SPA</font>>, fillcolor="#e8f5e9", color="#2e7d32", fontcolor="#123d16"];
+      back   [label=<<b>asteria-back</b><br/><font point-size="13">API Node.js</font>>, fillcolor="#e8f5e9", color="#2e7d32", fontcolor="#123d16"];
+      db     [label=<<b>asteria-db</b><br/><font point-size="13">PostgreSQL 15</font>>, shape=cylinder, style=filled, fillcolor="#fff8e1", color="#f9a825", fontcolor="#5c4300"];
+      backup [label=<<b>backup</b><br/><font point-size="13">restic</font>>, fillcolor="#fff8e1", color="#f9a825", fontcolor="#5c4300"];
+    }
+  }
+
+  s3 [label=<<b>Object Storage</b><br/><font point-size="13">sauvegardes</font>>, shape=cylinder, style=filled, fillcolor="#fff8e1", color="#f9a825", fontcolor="#5c4300"];
+
+  { rank=same; user; dev; admin; }
+  { rank=same; dns; actions; }
+  { rank=same; db; backup; }
+  dns -> monitor [style=invis];
+
+  // Trafic utilisateur
+  user -> dns   [label=" 1. résolution", style=dashed];
+  user -> caddy [label=" 2. HTTPS", penwidth=3.2, color="#37474f"];
+  monitor -> caddy [style=dashed];
+  caddy -> front [label=" ‹domaine›"];
+  caddy -> back  [label=" api.‹domaine›"];
+  back -> db;
+  backup -> db [label="pg_dump"];
+  backup -> s3 [label=" chaque nuit"];
+
+  // Déploiement et administration
+  dev -> actions [label=" pull request"];
+  actions -> ghcr [label=" image"];
+  actions -> sshd [label=" déploiement SSH"];
+  admin -> sshd [label=" SSH"];
+  ghcr -> caddy [label=" docker pull", style=dashed, lhead=cluster_compose];
+}

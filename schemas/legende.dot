@@ -1,0 +1,16 @@
+// Légende des couleurs commune à tous les schémas
+digraph legende {
+  graph [fontname="Arial", rankdir=TB, newrank=true, nodesep=0.25, ranksep=0.18, pad=0.1, bgcolor="white"];
+  node  [fontname="Arial", fontsize=15, shape=box, style="rounded,filled", penwidth=2, margin="0.16,0.06", width=1.7];
+  edge  [style=invis];
+  a [label="Acteurs",    fillcolor="#e3f2fd", color="#1565c0", fontcolor="#0d2c54"];
+  b [label="Exposition", fillcolor="#fff3e0", color="#ef6c00", fontcolor="#5d2c00"];
+  c [label="Applicatif", fillcolor="#e8f5e9", color="#2e7d32", fontcolor="#123d16"];
+  d [label="Données",    fillcolor="#fff8e1", color="#f9a825", fontcolor="#5c4300", shape=cylinder, style=filled];
+  e [label="CI/CD",      fillcolor="#f3e5f5", color="#7b1fa2", fontcolor="#3e0c52"];
+  f [label="Externes",   fillcolor="#eceff1", color="#546e7a", fontcolor="#263238"];
+  g [label="Sécurité",   fillcolor="#ffebee", color="#c62828", fontcolor="#5c0b0b"];
+  { rank=same; a; b; c; d; }
+  { rank=same; e; f; g; }
+  a -> e; b -> f; c -> g;
+}
