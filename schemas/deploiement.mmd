@@ -1,0 +1,31 @@
+%% Chaîne de déploiement continu (CI/CD) cible
+sequenceDiagram
+    box rgb(227,242,253) Équipe
+        actor Dev as Développeur
+    end
+    box rgb(243,229,245) GitHub
+        participant GH as GitHub + Actions
+        participant REG as GHCR
+    end
+    box rgb(232,245,233) Production
+        participant VPS as VPS
+    end
+
+    Dev->>GH: Pull request vers main
+    GH->>GH: CI : npm ci, lint, tests, audit
+    GH-->>Dev: CI verte requise
+    Dev->>GH: Fusion après revue
+    GH->>REG: Publie l'image (tag = SHA)
+    GH->>VPS: SSH (utilisateur deploy)
+    VPS->>REG: docker compose pull
+    VPS->>VPS: docker compose up -d
+    alt healthcheck KO
+        rect rgb(255,235,238)
+            VPS->>VPS: Image précédente
+            GH-->>Dev: Échec notifié
+        end
+    else healthcheck OK
+        rect rgb(232,245,233)
+            GH-->>Dev: Déploiement réussi
+        end
+    end
