@@ -1,0 +1,39 @@
+%% Schéma réseau cible : flux autorisés, pare-feu et réseaux Docker
+flowchart TB
+    internet(("Internet")):::externe
+    ddos["Anti-DDoS OVHcloud (inclus)"]:::secu
+
+    subgraph host["VPS : IPv4 + IPv6"]
+        ufw{{"ufw : entrant 22, 80, 443<br/>tout le reste refusé"}}:::secu
+        sshd["sshd :22<br/>clé seule, fail2ban"]:::secu
+        loop["127.0.0.1:5432<br/>tunnel SSH"]:::externe
+        subgraph net_proxy["Réseau Docker « proxy »"]
+            caddy["caddy<br/>seul publié : 80, 443"]:::proxy
+            front["asteria-front :80"]:::app
+            back["asteria-back :3000<br/>(2 réseaux)"]:::app
+        end
+        subgraph net_back["Réseau « backend » (internal)"]
+            db[("asteria-db :5432")]:::data
+            bkp["backup"]:::data
+        end
+    end
+
+    internet ==>|"TCP 22, 80, 443"| ddos ==> ufw
+    ufw ==>|"80, 443"| caddy
+    ufw -->|"22"| sshd
+    caddy --> front
+    caddy --> back
+    back -->|"5432"| db
+    bkp -->|"5432"| db
+    sshd -.->|"tunnel"| loop -.-> db
+
+    classDef acteur fill:#e3f2fd,stroke:#1565c0,stroke-width:2px,color:#0d2c54
+    classDef proxy fill:#fff3e0,stroke:#ef6c00,stroke-width:2px,color:#5d2c00
+    classDef app fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px,color:#123d16
+    classDef data fill:#fff8e1,stroke:#f9a825,stroke-width:2px,color:#5c4300
+    classDef cicd fill:#f3e5f5,stroke:#7b1fa2,stroke-width:2px,color:#3e0c52
+    classDef externe fill:#eceff1,stroke:#546e7a,stroke-width:2px,color:#263238
+    classDef secu fill:#ffebee,stroke:#c62828,stroke-width:2px,color:#5c0b0b
+    style host fill:#fafbfc,stroke:#455a64,stroke-width:2px
+    style net_proxy fill:#fff8f0,stroke:#ef6c00,stroke-width:2px,stroke-dasharray:6 4
+    style net_back fill:#fffbea,stroke:#f9a825,stroke-width:2px,stroke-dasharray:6 4

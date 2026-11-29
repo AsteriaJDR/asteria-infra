@@ -1,0 +1,47 @@
+%% Architecture cible de l'infrastructure Asteria (Docker Compose sur un VPS OVHcloud)
+%% Palette commune : bleu = acteurs, orange = exposition, vert = applicatif, jaune = données,
+%% violet = CI/CD, gris = services externes, rouge = sécurité
+flowchart TB
+    user(["Utilisateurs"]):::acteur
+    dev(["Développeurs"]):::acteur
+    admin(["Administrateur"]):::acteur
+
+    dns["DNS OVHcloud<br/>‹domaine› (DNSSEC)"]:::externe
+
+    subgraph github["GitHub : AsteriaJDR"]
+        repos["Dépôts"]:::cicd --> actions["GitHub Actions<br/>build, tests"]:::cicd --> ghcr[("GHCR<br/>images")]:::cicd
+    end
+
+    subgraph vps["VPS OVHcloud : Debian 13, Docker Compose"]
+        caddy["Caddy<br/>proxy + HTTPS"]:::proxy
+        front["asteria-front<br/>nginx, SPA"]:::app
+        back["asteria-back<br/>API Node.js"]:::app
+        db[("asteria-db<br/>PostgreSQL 15")]:::data
+        backup["backup<br/>restic + pg_dump"]:::data
+        caddy -->|"‹domaine›"| front
+        caddy -->|"api.‹domaine›"| back
+        back --> db
+        backup --> db
+    end
+
+    s3[("Object Storage<br/>sauvegardes")]:::data
+    monitor["UptimeRobot<br/>sonde HTTPS"]:::externe
+
+    user -->|"1. DNS"| dns
+    user ==>|"2. HTTPS"| caddy
+    dev -->|"pull request"| repos
+    actions -->|"déploiement SSH"| vps
+    ghcr -.->|"pull"| vps
+    admin -->|"SSH clé"| vps
+    backup -->|"chaque nuit"| s3
+    monitor -.->|"5 min"| caddy
+
+    classDef acteur fill:#e3f2fd,stroke:#1565c0,stroke-width:2px,color:#0d2c54
+    classDef proxy fill:#fff3e0,stroke:#ef6c00,stroke-width:2px,color:#5d2c00
+    classDef app fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px,color:#123d16
+    classDef data fill:#fff8e1,stroke:#f9a825,stroke-width:2px,color:#5c4300
+    classDef cicd fill:#f3e5f5,stroke:#7b1fa2,stroke-width:2px,color:#3e0c52
+    classDef externe fill:#eceff1,stroke:#546e7a,stroke-width:2px,color:#263238
+    classDef secu fill:#ffebee,stroke:#c62828,stroke-width:2px,color:#5c0b0b
+    style vps fill:#f4faf4,stroke:#2e7d32,stroke-width:2px
+    style github fill:#fbf6fd,stroke:#7b1fa2,stroke-width:2px
