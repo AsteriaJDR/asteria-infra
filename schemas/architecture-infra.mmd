@@ -4,37 +4,40 @@
 flowchart TB
     user(["Utilisateurs"]):::acteur
     dev(["Développeurs"]):::acteur
-    admin(["Administrateur"]):::acteur
+    admin(["Admin"]):::acteur
 
-    dns["DNS OVHcloud<br/>‹domaine› (DNSSEC)"]:::externe
+    dns["DNS OVHcloud<br/>DNSSEC"]:::externe
+    monitor["UptimeRobot"]:::externe
 
-    subgraph github["GitHub : AsteriaJDR"]
-        repos["Dépôts"]:::cicd --> actions["GitHub Actions<br/>build, tests"]:::cicd --> ghcr[("GHCR<br/>images")]:::cicd
+    subgraph github["GitHub"]
+        actions["Actions<br/>build, tests"]:::cicd
+        ghcr[("GHCR")]:::cicd
+        actions --> ghcr
     end
 
-    subgraph vps["VPS OVHcloud : Debian 13, Docker Compose"]
-        caddy["Caddy<br/>proxy + HTTPS"]:::proxy
-        front["asteria-front<br/>nginx, SPA"]:::app
-        back["asteria-back<br/>API Node.js"]:::app
-        db[("asteria-db<br/>PostgreSQL 15")]:::data
-        backup["backup<br/>restic + pg_dump"]:::data
-        caddy -->|"‹domaine›"| front
-        caddy -->|"api.‹domaine›"| back
+    subgraph vps["VPS OVHcloud : Debian 13"]
+        caddy["Caddy<br/>HTTPS"]:::proxy
+        sshd["sshd<br/>clé seule"]:::secu
+        front["asteria-front"]:::app
+        back["asteria-back"]:::app
+        db[("asteria-db")]:::data
+        backup["backup<br/>restic"]:::data
+        caddy --> front
+        caddy -->|"api."| back
         back --> db
-        backup --> db
+        db -->|"pg_dump"| backup
     end
 
-    s3[("Object Storage<br/>sauvegardes")]:::data
-    monitor["UptimeRobot<br/>sonde HTTPS"]:::externe
+    s3[("Object<br/>Storage")]:::data
 
-    user -->|"1. DNS"| dns
-    user ==>|"2. HTTPS"| caddy
-    dev -->|"pull request"| repos
-    actions -->|"déploiement SSH"| vps
-    ghcr -.->|"pull"| vps
-    admin -->|"SSH clé"| vps
-    backup -->|"chaque nuit"| s3
-    monitor -.->|"5 min"| caddy
+    user -.->|"DNS"| dns
+    user ==>|"HTTPS"| caddy
+    monitor -.->|"sonde"| caddy
+    dev -->|"PR"| actions
+    actions -->|"SSH"| sshd
+    ghcr -.->|"pull"| sshd
+    admin -->|"SSH"| sshd
+    backup -->|"nuit"| s3
 
     classDef acteur fill:#e3f2fd,stroke:#1565c0,stroke-width:2px,color:#0d2c54
     classDef proxy fill:#fff3e0,stroke:#ef6c00,stroke-width:2px,color:#5d2c00

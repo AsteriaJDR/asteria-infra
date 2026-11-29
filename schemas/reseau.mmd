@@ -1,16 +1,16 @@
 %% Schéma réseau cible : flux autorisés, pare-feu et réseaux Docker
 flowchart TB
     internet(("Internet")):::externe
-    ddos["Anti-DDoS OVHcloud (inclus)"]:::secu
+    ddos["Anti-DDoS<br/>OVHcloud"]:::secu
 
-    subgraph host["VPS : IPv4 + IPv6"]
-        ufw{{"ufw : entrant 22, 80, 443<br/>tout le reste refusé"}}:::secu
-        sshd["sshd :22<br/>clé seule, fail2ban"]:::secu
-        loop["127.0.0.1:5432<br/>tunnel SSH"]:::externe
-        subgraph net_proxy["Réseau Docker « proxy »"]
-            caddy["caddy<br/>seul publié : 80, 443"]:::proxy
+    subgraph host["VPS"]
+        ufw{{"ufw<br/>22, 80, 443 seuls"}}:::secu
+        sshd["sshd :22<br/>clé, fail2ban"]:::secu
+        loop["127.0.0.1<br/>:5432"]:::externe
+        subgraph net_proxy["Réseau « proxy »"]
+            caddy["caddy<br/>publié 80, 443"]:::proxy
             front["asteria-front :80"]:::app
-            back["asteria-back :3000<br/>(2 réseaux)"]:::app
+            back["asteria-back<br/>:3000"]:::app
         end
         subgraph net_back["Réseau « backend » (internal)"]
             db[("asteria-db :5432")]:::data
@@ -18,7 +18,7 @@ flowchart TB
         end
     end
 
-    internet ==>|"TCP 22, 80, 443"| ddos ==> ufw
+    internet ==> ddos ==> ufw
     ufw ==>|"80, 443"| caddy
     ufw -->|"22"| sshd
     caddy --> front
