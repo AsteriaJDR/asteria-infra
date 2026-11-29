@@ -1,0 +1,39 @@
+// Chaîne de déploiement continu (CI/CD) cible
+// Palette commune : bleu = acteurs, violet = CI/CD, orange = exposition (VPS), vert = succès, rouge = échec / sécurité
+digraph deploiement {
+  graph [fontname="Arial", fontsize=15, rankdir=TB, newrank=true, splines=spline,
+         nodesep=0.35, ranksep=0.32, pad=0.15, bgcolor="white"];
+  node  [fontname="Arial", fontsize=15, shape=box, style="rounded,filled", penwidth=2, margin="0.18,0.08"];
+  edge  [fontname="Arial", fontsize=13, color="#546e7a", fontcolor="#37474f", penwidth=1.6, arrowsize=0.8];
+
+  dev [label=<<b>Développeur</b><br/><font point-size="13">ouvre une pull request vers main</font>>, fillcolor="#e3f2fd", color="#1565c0", fontcolor="#0d2c54"];
+
+  subgraph cluster_github {
+    label=<<b>GitHub</b>>; labelloc=b; labeljust=r; margin=12;
+    style="rounded,filled"; fillcolor="#fbf6fd"; color="#7b1fa2"; penwidth=2; fontcolor="#3e0c52";
+    ci     [label=<<b>1. Intégration continue</b><br/><font point-size="13">npm ci, lint, tests, audit</font>>, fillcolor="#f3e5f5", color="#7b1fa2", fontcolor="#3e0c52"];
+    ciok   [label=<<b>CI verte ?</b>>, shape=diamond, style=filled, fillcolor="#ffffff", color="#7b1fa2", fontcolor="#3e0c52", margin="0.05,0.03"];
+    merge  [label=<<b>2. Revue et fusion</b><br/><font point-size="13">dans main</font>>, fillcolor="#f3e5f5", color="#7b1fa2", fontcolor="#3e0c52"];
+    build  [label=<<b>3. Build et publication</b><br/><font point-size="13">image sur GHCR, tag = SHA</font>>, fillcolor="#f3e5f5", color="#7b1fa2", fontcolor="#3e0c52"];
+  }
+
+  subgraph cluster_vps {
+    label=<<b>VPS</b>>; labelloc=b; labeljust=r; margin=12;
+    style="rounded,filled"; fillcolor="#fff8f0"; color="#ef6c00"; penwidth=2; fontcolor="#5d2c00";
+    deploy [label=<<b>4. Déploiement par SSH</b><br/><font point-size="13">utilisateur deploy :<br/>docker compose pull, up -d</font>>, fillcolor="#fff3e0", color="#ef6c00", fontcolor="#5d2c00"];
+    health [label=<<b>healthcheck<br/>OK ?</b>>, shape=diamond, style=filled, fillcolor="#ffffff", color="#ef6c00", fontcolor="#5d2c00", margin="0.05,0.03"];
+    ok     [label=<<b>5. En production</b><br/><font point-size="13">succès notifié</font>>, fillcolor="#e8f5e9", color="#2e7d32", fontcolor="#123d16"];
+    ko     [label=<<b>5. Retour arrière</b><br/><font point-size="13">image précédente,<br/>échec notifié</font>>, fillcolor="#ffebee", color="#c62828", fontcolor="#5c0b0b"];
+  }
+
+  dev -> ci;
+  ci -> ciok;
+  ciok -> merge [label=" oui"];
+  ciok -> dev [label=" non : corriger", style=dashed, color="#c62828", fontcolor="#c62828", constraint=false];
+  merge -> build;
+  build -> deploy;
+  deploy -> health;
+  health -> ok [label=" oui", color="#2e7d32", fontcolor="#2e7d32"];
+  health -> ko [label=" non", color="#c62828", fontcolor="#c62828"];
+  { rank=same; ok; ko; }
+}

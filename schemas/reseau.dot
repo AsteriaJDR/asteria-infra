@@ -1,0 +1,50 @@
+// Schéma réseau cible : flux autorisés, pare-feu et réseaux Docker
+// Palette commune : orange = exposition, vert = applicatif, jaune = données, gris = externe, rouge = sécurité
+digraph reseau {
+  graph [fontname="Arial", fontsize=15, rankdir=TB, newrank=true, compound=true, splines=spline,
+         nodesep=0.35, ranksep=0.42, pad=0.15, bgcolor="white"];
+  node  [fontname="Arial", fontsize=15, shape=box, style="rounded,filled", penwidth=2, margin="0.18,0.08"];
+  edge  [fontname="Arial", fontsize=13, color="#546e7a", fontcolor="#37474f", penwidth=1.6, arrowsize=0.8];
+
+  internet [label=<<b>Internet</b>>, shape=ellipse, style=filled, fillcolor="#eceff1", color="#546e7a", fontcolor="#263238"];
+  ddos     [label=<<b>Anti-DDoS OVHcloud</b><br/><font point-size="13">inclus avec le VPS</font>>, fillcolor="#ffebee", color="#c62828", fontcolor="#5c0b0b"];
+
+  subgraph cluster_vps {
+    label=<<b>VPS : IPv4 + IPv6</b>>; labelloc=b; labeljust=r; margin=12;
+    style="rounded,filled"; fillcolor="#fafbfc"; color="#455a64"; penwidth=2; fontcolor="#263238";
+
+    ufw  [label=<<b>ufw</b><br/><font point-size="13">entrant : 22, 80, 443</font>>, shape=hexagon, style=filled, fillcolor="#ffebee", color="#c62828", fontcolor="#5c0b0b"];
+    sshd [label=<<b>sshd :22</b><br/><font point-size="13">clé seule, fail2ban</font>>, fillcolor="#ffebee", color="#c62828", fontcolor="#5c0b0b"];
+    loop [label=<<b>127.0.0.1:5432</b><br/><font point-size="13">accès admin</font>>, fillcolor="#eceff1", color="#546e7a", fontcolor="#263238"];
+
+    subgraph cluster_proxy {
+      label=<<b>Réseau Docker « proxy »</b>>; labelloc=b; labeljust=l; margin=12;
+      style="rounded,dashed,filled"; fillcolor="#fff8f0"; color="#ef6c00"; penwidth=2; fontcolor="#5d2c00";
+      caddy [label=<<b>caddy</b><br/><font point-size="13">seul publié : 80, 443</font>>, fillcolor="#fff3e0", color="#ef6c00", fontcolor="#5d2c00"];
+      front [label=<<b>asteria-front</b><br/><font point-size="13">:80</font>>, fillcolor="#e8f5e9", color="#2e7d32", fontcolor="#123d16"];
+      back  [label=<<b>asteria-back</b><br/><font point-size="13">:3000 (2 réseaux)</font>>, fillcolor="#e8f5e9", color="#2e7d32", fontcolor="#123d16"];
+    }
+
+    subgraph cluster_backend {
+      label=<<b>Réseau « backend » (internal)</b>>; labelloc=b; labeljust=l; margin=12;
+      style="rounded,dashed,filled"; fillcolor="#fffbea"; color="#f9a825"; penwidth=2; fontcolor="#5c4300";
+      db  [label=<<b>asteria-db</b><br/><font point-size="13">:5432</font>>, shape=cylinder, style=filled, fillcolor="#fff8e1", color="#f9a825", fontcolor="#5c4300"];
+      bkp [label=<<b>backup</b><br/><font point-size="13">restic</font>>, fillcolor="#fff8e1", color="#f9a825", fontcolor="#5c4300"];
+    }
+  }
+
+  { rank=same; caddy; sshd; }
+  { rank=same; loop; db; }
+  front -> bkp [style=invis];
+
+  internet -> ddos [label=" TCP 22, 80, 443", penwidth=3.2, color="#37474f"];
+  ddos -> ufw [penwidth=3.2, color="#37474f"];
+  ufw -> caddy [label=" 80, 443", penwidth=3.2, color="#37474f"];
+  ufw -> sshd [label=" 22"];
+  caddy -> front;
+  caddy -> back;
+  back -> db [label=" 5432"];
+  bkp -> db [label=" 5432"];
+  sshd -> loop [label=" tunnel SSH", style=dashed];
+  loop -> db [style=dashed];
+}
