@@ -1,0 +1,7 @@
+# Outils locaux de génération des documents (non versionnés)
+outils/
+
+# Fichiers temporaires
+~$*
+*.tmp
+.~lock.*#
