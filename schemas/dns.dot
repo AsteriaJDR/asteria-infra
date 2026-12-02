@@ -12,7 +12,8 @@ digraph dns {
     label=<<b>Zone DNS ‹domaine›</b>>; labelloc=t; labeljust=l; margin=12;
     style="rounded,filled"; fillcolor="#fafbfc"; color="#455a64"; penwidth=2; fontcolor="#263238";
     www  [label=<<b>www</b><br/><font point-size="13">CNAME → ‹domaine›</font>>, fillcolor="#e8f5e9", color="#2e7d32", fontcolor="#123d16"];
-    apex [label=<<b>‹domaine›</b><br/><font point-size="13">A + AAAA</font>>, fillcolor="#e8f5e9", color="#2e7d32", fontcolor="#123d16"];
+    apex [label=<<b>‹domaine›</b><br/><font point-size="13">A + AAAA (vitrine)</font>>, fillcolor="#e8f5e9", color="#2e7d32", fontcolor="#123d16"];
+    jeu  [label=<<b>jeu</b><br/><font point-size="13">A + AAAA</font>>, fillcolor="#e8f5e9", color="#2e7d32", fontcolor="#123d16"];
     api  [label=<<b>api</b><br/><font point-size="13">A + AAAA</font>>, fillcolor="#e8f5e9", color="#2e7d32", fontcolor="#123d16"];
     caa  [label=<<b>CAA</b><br/><font point-size="13">letsencrypt.org seul</font>>, fillcolor="#ffebee", color="#c62828", fontcolor="#5c0b0b"];
     mail [label=<<b>MX nul, SPF, DMARC</b><br/><font point-size="13">aucun courriel émis</font>>, fillcolor="#ffebee", color="#c62828", fontcolor="#5c0b0b"];
@@ -22,12 +23,13 @@ digraph dns {
   le  [label=<<b>Let’s Encrypt</b><br/><font point-size="13">certificats HTTPS</font>>, fillcolor="#eceff1", color="#546e7a", fontcolor="#263238"];
 
   { rank=same; www; caa; mail; }
-  { rank=same; apex; api; }
+  { rank=same; apex; jeu; api; }
   { rank=same; vps; le; }
 
   reg -> caa [lhead=cluster_zone, label=" délégation"];
   www -> apex [label=" alias"];
   apex -> vps;
+  jeu -> vps;
   api -> vps;
   caa -> le [style=dashed, xlabel="seule autorité "];
   mail -> api [style=invis];
