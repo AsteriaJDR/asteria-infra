@@ -3,7 +3,7 @@
 // violet = CI/CD, gris = services externes, rouge = sécurité
 digraph architecture {
   graph [fontname="Arial", fontsize=15, rankdir=TB, newrank=true, compound=true, splines=spline,
-         nodesep=0.16, ranksep=0.42, pad=0.15, bgcolor="white"];
+         nodesep=0.1, ranksep=0.42, pad=0.15, bgcolor="white"];
   node  [fontname="Arial", fontsize=15, shape=box, style="rounded,filled", penwidth=2, margin="0.18,0.08"];
   edge  [fontname="Arial", fontsize=13, color="#546e7a", fontcolor="#37474f", penwidth=1.6, arrowsize=0.8];
 
@@ -13,7 +13,7 @@ digraph architecture {
   admin [label="Administrateur", fillcolor="#e3f2fd", color="#1565c0", fontcolor="#0d2c54"];
 
   // Services externes
-  dns     [label=<<b>DNS OVHcloud</b><br/><font point-size="13">‹domaine›, DNSSEC</font>>, fillcolor="#eceff1", color="#546e7a", fontcolor="#263238"];
+  dns     [label=<<b>DNS OVHcloud</b><br/><font point-size="13">asteria-jdr.fr, DNSSEC</font>>, fillcolor="#eceff1", color="#546e7a", fontcolor="#263238"];
   monitor [label=<<b>UptimeRobot</b><br/><font point-size="13">sonde / 5 min</font>>, fillcolor="#eceff1", color="#546e7a", fontcolor="#263238"];
 
   actions [label=<<b>GitHub Actions</b><br/><font point-size="13">build, tests</font>>, fillcolor="#f3e5f5", color="#7b1fa2", fontcolor="#3e0c52"];
@@ -45,7 +45,7 @@ digraph architecture {
   user -> dns   [label=" 1. résolution", style=dashed];
   user -> caddy [label=" 2. HTTPS", penwidth=3.2, color="#37474f"];
   monitor -> caddy [style=dashed];
-  caddy -> vitrine [label="‹domaine› "];
+  caddy -> vitrine [label="asteria-jdr.fr "];
   caddy -> jeu     [label=" jeu."];
   caddy -> api     [label=" api."];
   api -> db;
